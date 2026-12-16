@@ -1,0 +1,45 @@
+version: '3'
+
+# Stage 0 adds: loadtest (PROFILE=...), check, flamegraph.
+
+tasks:
+  build:
+    desc: Build all binaries into ./bin
+    cmds:
+      - go build -o bin/ ./cmd/...
+
+  test:
+    desc: Vet and run all tests
+    cmds:
+      - go vet ./...
+      - go test ./...
+
+  test:docker:
+    desc: Run tests in a Linux container (for machines whose endpoint policy blocks *.test.exe)
+    cmds:
+      - docker run --rm -v "{{.ROOT_DIR}}:/src" -w /src golang:1.27 go test -race ./...
+
+  lint:
+    desc: Run golangci-lint
+    cmds:
+      - golangci-lint run
+
+  run:
+    desc: Run the exchange locally on :8080
+    cmds:
+      - go run ./cmd/exchange
+
+  up:
+    desc: Start the local metrics stack (Prometheus, Grafana)
+    cmds:
+      - docker compose -f deploy/compose/docker-compose.yml up -d
+
+  down:
+    desc: Stop the local metrics stack
+    cmds:
+      - docker compose -f deploy/compose/docker-compose.yml down
+
+  links:
+    desc: Check every markdown link and contract input path resolves (ICM walk test)
+    cmds:
+      - python -I _tools/links.py .

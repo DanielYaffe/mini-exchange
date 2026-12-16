@@ -1,0 +1,52 @@
+# Parked GitHub Actions workflow. To enable: move to .github/workflows/ci.yml
+# (pushing it needs a gh token with the `workflow` scope: gh auth refresh -s workflow).
+
+name: ci
+
+on:
+  push:
+    branches: [main, "stage/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test -race ./...
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+
+  image:
+    # Publish multi-arch images only from main (the latest finished stage).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          build-args: CMD=exchange
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}/exchange:latest
+            ghcr.io/${{ github.repository }}/exchange:${{ github.sha }}

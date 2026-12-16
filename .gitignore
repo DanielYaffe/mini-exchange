@@ -1,0 +1,35 @@
+# Go
+/bin/
+*.exe
+*.test
+*.out
+coverage.*
+go.work
+go.work.sum
+
+# Secrets and local config
+.env
+.env.*
+*.pem
+*.key
+kubeconfig*
+.claude/settings.local.json
+
+# Third-party agent skills (installed locally, not vendored)
+.claude/skills/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+
+# Python (_tools)
+__pycache__/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
